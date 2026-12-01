@@ -39,9 +39,8 @@ npm run dev                 # http://localhost:3000 and http://localhost:3000/ad
 1. Create a free Postgres database at neon.tech, region **Singapore** or **Mumbai** if offered. Copy its connection string (it ends with `?sslmode=require`).
 2. At vercel.com, import the `Finasset2021/finasset-goal-planner` GitHub repo.
 3. In the Vercel project, add the environment variables from `.env.example` (`DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`).
-4. Deploy. The `vercel-build` script applies database migrations before every build.
-5. Once, from your computer with the same `DATABASE_URL` in `.env`: `npm run db:seed` to create the admin account.
-6. To use `plan.finasset.in`: in Vercel, Settings → Domains → add it; then ask whoever manages finasset.in DNS to add the CNAME record Vercel shows.
+4. Deploy. The `vercel-build` script applies database migrations and creates the admin account (only if it doesn't exist yet) before every build.
+5. To use `plan.finasset.in`: in Vercel, Settings → Domains → add it; then ask whoever manages finasset.in DNS to add the CNAME record Vercel shows.
 
 Any other Node host (Railway, Render, a VPS) works the same way: set the environment variables, run `npm run db:migrate`, `npm run build`, `npm start`.
 
