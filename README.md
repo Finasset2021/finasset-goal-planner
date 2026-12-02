@@ -67,3 +67,4 @@ npm run build
 - Compliance: the planner shows illustrative model allocations, not investment advice. Have the consent text, disclaimer and investor-type wording reviewed before launch.
 Deployed by Finasset.
 PDF fix.
+PDF fixed.
