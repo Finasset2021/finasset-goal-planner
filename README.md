@@ -65,3 +65,4 @@ npm run build
 - Lead submissions are limited to 5 valid submissions per IP every 10 minutes, with a hidden honeypot field for bots.
 - PDF font: Noto Sans (SIL Open Font License), in `assets/fonts/`, includes the ₹ sign.
 - Compliance: the planner shows illustrative model allocations, not investment advice. Have the consent text, disclaimer and investor-type wording reviewed before launch.
+Deployed by Finasset.
