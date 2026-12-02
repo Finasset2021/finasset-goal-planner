@@ -61,7 +61,7 @@ npm run build
 
 ## Notes
 
-- The market ticker updates itself: `vercel.json` schedules `/api/cron/market` every 15 minutes from 9:30 am to 3:15 pm IST on weekdays, plus 4:10 pm for the close. It tries NSE first, then Yahoo Finance, and labels the strip with the source and time. Data older than four days is never shown as current; the manual levels in Engine settings are the fallback. Vercel's Pro plan is needed for schedules this frequent. On other hosts, call the route on the same schedule with header `Authorization: Bearer <CRON_SECRET>`.
+- The market ticker updates itself, on any Vercel plan. During market hours (9:15 am to 3:30 pm IST, weekdays) a page visit triggers a background refresh at most every 15 minutes. `vercel.json` also schedules `/api/cron/market` once a day at 4:10 pm IST for the closing levels (Vercel's free plan allows only daily schedules). It tries NSE first, then Yahoo Finance, and labels the strip with the source and time. Data older than four days is never shown as current; the manual levels in Engine settings are the fallback. On other hosts, call the route on a schedule with header `Authorization: Bearer <CRON_SECRET>`.
 - Lead submissions are limited to 5 valid submissions per IP every 10 minutes, with a hidden honeypot field for bots.
 - PDF font: Noto Sans (SIL Open Font License), in `assets/fonts/`, includes the ₹ sign.
 - Compliance: the planner shows illustrative model allocations, not investment advice. Have the consent text, disclaimer and investor-type wording reviewed before launch.
