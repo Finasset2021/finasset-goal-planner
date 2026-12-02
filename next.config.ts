@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The PDF route reads its font and logo from disk; make sure serverless builds include them.
-  outputFileTracingIncludes: { "/api/advisor/leads/[id]/pdf": ["./assets/fonts/**", "./public/finasset-logo.png"] },
   serverExternalPackages: ["@react-pdf/renderer"],
   poweredByHeader: false,
   async headers() {

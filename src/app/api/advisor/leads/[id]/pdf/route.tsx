@@ -1,5 +1,5 @@
-import path from "node:path";
 import { eq } from "drizzle-orm";
+import type { NextRequest } from "next/server";
 import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/auth";
@@ -10,9 +10,15 @@ import { DISCLAIMER, MF_RISK } from "@/lib/consent";
 
 export const runtime = "nodejs";
 
-const fontDir = path.join(process.cwd(), "assets/fonts");
-Font.register({ family: "Noto", fonts: [{ src: path.join(fontDir, "NotoSans-Regular.ttf") }, { src: path.join(fontDir, "NotoSans-Bold.ttf"), fontWeight: 700 }] });
-Font.registerHyphenationCallback((w) => [w]);
+// Font and logo are loaded over HTTP from the app's own public folder, which works on any host
+// (serverless functions often can't read files from disk).
+let fontsFor = "";
+function registerFonts(origin: string) {
+  if (fontsFor === origin) return;
+  Font.register({ family: "Noto", fonts: [{ src: `${origin}/fonts/NotoSans-Regular.ttf` }, { src: `${origin}/fonts/NotoSans-Bold.ttf`, fontWeight: 700 }] });
+  Font.registerHyphenationCallback((w) => [w]);
+  fontsFor = origin;
+}
 
 // The PDF font has no arrow or approx glyphs; swap them for plain text.
 const clean = (s: string) => s.replace(/→/g, "->").replace(/≈/g, "about");
@@ -39,13 +45,16 @@ const s = StyleSheet.create({
 });
 const CLASS_COL: Record<string, string> = { Equity: BLUE, Hybrid: "#6f5bd0", Debt: "#6f9d2f", Gold: ORANGE, Liquid: "#29a3a3" };
 
-export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!(await getSession())) return new Response("Not signed in", { status: 401 });
   const { id } = await params;
   const [row] = await db.select({ l: schema.leads, cfg: schema.engineConfigs }).from(schema.leads)
     .innerJoin(schema.engineConfigs, eq(schema.leads.engineId, schema.engineConfigs.id)).where(eq(schema.leads.id, id));
   if (!row) return new Response("Not found", { status: 404 });
   const { l, cfg } = row;
+  const origin = req.nextUrl.origin;
+  try {
+  registerFonts(origin);
   const config = { ...DEFAULT_CONFIG, ...(cfg.config as Partial<EngineConfig>) } as EngineConfig;
   const inp = l.inputs as PlannerInputs;
   const r = compute(inp, config);
@@ -59,7 +68,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
         <View style={s.head}>
           <View><Text style={s.h1}>Goal plan and risk profile</Text><Text style={s.mute}>Prepared for {l.name} · {date}</Text></View>
           {/* eslint-disable-next-line jsx-a11y/alt-text */}
-          <Image src={path.join(process.cwd(), "public/finasset-logo.png")} style={s.logo} />
+          <Image src={`${origin}/finasset-logo.png`} style={s.logo} />
         </View>
 
         <View style={s.hero}>
@@ -116,4 +125,9 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const buf = await renderToBuffer(doc);
   const file = `Finasset-plan-${l.name.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "")}.pdf`;
   return new Response(new Uint8Array(buf), { headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${file}"`, "Cache-Control": "no-store" } });
+  } catch (e) {
+    console.error("PDF report failed", e);
+    const msg = e instanceof Error ? e.message : String(e);
+    return new Response(`The PDF report could not be created.\n\nReason: ${msg}\n\nPlease send this message to whoever maintains the planner.`, { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+  }
 }
