@@ -22,9 +22,20 @@ export async function login(_: unknown, form: FormData): Promise<{ error?: strin
   const password = String(form.get("password") ?? "");
   const a = attempts.get(email);
   if (a && a.until > Date.now()) return { error: "Too many attempts. Try again in 15 minutes.", email };
-  const [adv] = await db.select().from(schema.advisors).where(eq(schema.advisors.email, email));
+  const secret = process.env.SESSION_SECRET ?? "";
+  if (secret.length < 32) {
+    console.error(`SESSION_SECRET is ${secret ? `only ${secret.length} characters` : "missing"}; it needs at least 32.`);
+    return { error: `Setup problem: the SESSION_SECRET setting is ${secret ? "shorter than 32 characters" : "missing"}. Fix it in Vercel and redeploy.`, email };
+  }
+  let adv: typeof schema.advisors.$inferSelect | undefined;
+  try {
+    [adv] = await db.select().from(schema.advisors).where(eq(schema.advisors.email, email));
+  } catch (e) {
+    console.error("Sign-in could not reach the database", e);
+    return { error: "Setup problem: the app can't reach the database. Check the DATABASE_URL setting in Vercel.", email };
+  }
   const ok = adv && adv.active && (await bcrypt.compare(password, adv.passwordHash));
-  if (!ok) {
+  if (!adv || !ok) {
     const n = (a?.n ?? 0) + 1;
     attempts.set(email, { n, until: n >= 5 ? Date.now() + 15 * 60 * 1000 : 0 });
     await new Promise((r) => setTimeout(r, 400));
