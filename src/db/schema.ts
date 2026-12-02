@@ -64,5 +64,14 @@ export const notes = pgTable("notes", {
   advisorId: text("advisor_id").notNull().references(() => advisors.id),
 });
 
+/** Index levels fetched automatically for the public ticker. Only the newest row is used. */
+export const marketSnapshots = pgTable("market_snapshots", {
+  id: id(),
+  fetchedAt: now("fetched_at"),
+  asOf: timestamp("as_of", { withTimezone: true }).notNull(),
+  source: text("source").notNull(),
+  items: jsonb("items").notNull(),
+}, (t) => [index("market_snapshots_fetched_idx").on(t.fetchedAt)]);
+
 export type Lead = typeof leads.$inferSelect;
 export type Advisor = typeof advisors.$inferSelect;

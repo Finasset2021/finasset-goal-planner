@@ -96,18 +96,8 @@ export const DEFAULT_CONFIG: EngineConfig = {
     { "Flexi Cap": 25, "Large & Mid Cap": 15, "Mid Cap": 20, "Small Cap": 20, "Multi Asset Allocation": 10, Gold: 10 },
   ],
   caps: [[3, 0], [5, 2], [7, 3], [10, 4], [99, 5]],
-  ticker: {
-    asOf: "1 Dec 2026",
-    items: [
-      { name: "NIFTY 50", level: 25893.25, change: -0.98 },
-      { name: "NIFTY BANK", level: 64168.05, change: -0.96 },
-      { name: "NIFTY NEXT 50", level: 73801.1, change: -0.24 },
-      { name: "NIFTY MIDCAP 100", level: 62725.5, change: -0.4 },
-      { name: "NIFTY SMLCAP 100", level: 19816.05, change: 0.79 },
-      { name: "NIFTY 500", level: 24248.8, change: -0.58 },
-      { name: "INDIA VIX", level: 15.88, change: -1.71 },
-    ],
-  },
+  // Manual fallback only; the live strip comes from the scheduled market update.
+  ticker: { asOf: "", items: [] },
 };
 
 export interface PlannerInputs {

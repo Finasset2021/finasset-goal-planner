@@ -2,7 +2,12 @@
 import { useActionState } from "react";
 import type { EngineConfig } from "@/lib/engine/config";
 import { PROFILES } from "@/lib/engine/config";
-import { saveSettings } from "../../actions";
+import { refreshMarketNow, saveSettings } from "../../actions";
+
+function toDateInput(s: string) {
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+}
 
 export function SettingsForm({ config }: { config: EngineConfig }) {
   const [state, action, pending] = useActionState(saveSettings, {});
@@ -37,9 +42,9 @@ export function SettingsForm({ config }: { config: EngineConfig }) {
       </section>
 
       <section className="box">
-        <h2>Market ticker</h2>
-        <p className="split">One index per line: name, level, % change. Leave empty to hide the strip. Update the date whenever you change the numbers.</p>
-        <div className="fld"><label htmlFor="tickerAsOf">Levels as of</label><input id="tickerAsOf" name="tickerAsOf" defaultValue={config.ticker.asOf} placeholder="1 Dec 2026" /></div>
+        <h2>Manual ticker fallback</h2>
+        <p className="split">Used only when automatic updates have failed for four days. One index per line: name, level, % change. Leave empty to hide the strip in that case.</p>
+        <div className="fld"><label htmlFor="tickerAsOf">Levels as of</label><input id="tickerAsOf" name="tickerAsOf" type="date" defaultValue={toDateInput(config.ticker.asOf)} /></div>
         <textarea name="ticker" rows={8} defaultValue={config.ticker.items.map((t) => `${t.name}, ${t.level}, ${t.change}`).join("\n")} aria-label="Ticker lines" />
       </section>
 
@@ -49,6 +54,17 @@ export function SettingsForm({ config }: { config: EngineConfig }) {
         {state?.ok && <p className="msg-ok" role="status">{state.ok}</p>}
         <button className="btn" type="submit" disabled={pending}>{pending ? "Saving…" : "Save as new version"}</button>
       </section>
+    </form>
+  );
+}
+
+export function MarketRefresh() {
+  const [state, action, pending] = useActionState(refreshMarketNow, {});
+  return (
+    <form action={action}>
+      <button className="btn alt" type="submit" disabled={pending}>{pending ? "Fetching…" : "Refresh now"}</button>
+      {state?.ok && <p className="msg-ok" role="status">{state.ok}</p>}
+      {state?.error && <p className="msg-err" role="alert">{state.error}</p>}
     </form>
   );
 }

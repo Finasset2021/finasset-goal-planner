@@ -91,7 +91,7 @@ export function MarketBg({ h, seed }: { h: number; seed: number }) {
   );
 }
 
-export function Ticker({ items, asOf }: { items: TickerItem[]; asOf: string }) {
+export function Ticker({ items, label }: { items: TickerItem[]; label: string }) {
   if (!items.length) return null;
   const row = (k: string) => (
     <>
@@ -102,11 +102,11 @@ export function Ticker({ items, asOf }: { items: TickerItem[]; asOf: string }) {
           <span className={t.change >= 0 ? "up" : "dn"} style={{ padding: 0, border: 0 }}>{t.change >= 0 ? "▲ " : "▼ "}{Math.abs(t.change).toFixed(2)}%</span>
         </span>
       ))}
-      <span key={k + "asof"}><em>NSE close, {asOf} · snapshot, not live</em></span>
+      <span key={k + "asof"}><em>{label}</em></span>
     </>
   );
   return (
-    <div className="tick" aria-label={`NSE index closing levels on ${asOf}`}>
+    <div className="tick" aria-label={`Index levels: ${label}`}>
       <div className="track">{row("a")}{row("b")}</div>
     </div>
   );

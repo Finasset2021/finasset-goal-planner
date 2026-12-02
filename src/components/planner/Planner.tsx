@@ -19,9 +19,10 @@ const LIM: Record<string, [number, number, boolean]> = { years: [1, 40, true], r
 export interface PlannerProps {
   config: EngineConfig;
   mode: "client" | "advisor";
+  ticker?: { items: { name: string; level: number; change: number }[]; label: string } | null;
 }
 
-export default function Planner({ config, mode }: PlannerProps) {
+export default function Planner({ config, mode, ticker }: PlannerProps) {
   const advisor = mode === "advisor";
   const [st, setSt] = useState<PlannerInputs>(FRESH_INPUTS);
   const [cur, setCur] = useState(0);
@@ -320,7 +321,7 @@ export default function Planner({ config, mode }: PlannerProps) {
           </div>
         </div>
       </header>
-      <Ticker items={config.ticker.items} asOf={config.ticker.asOf} />
+      {ticker && <Ticker items={ticker.items} label={ticker.label} />}
 
       {done && (
         <section className="band mkt reveal" id="reveal">
@@ -363,7 +364,7 @@ export default function Planner({ config, mode }: PlannerProps) {
       <footer className="band"><div className="wrap">
         <img className="flogo" src="/finasset-logo.png" width={520} height={382} alt="Finasset" />
         <p><b>NLF Adhira Asset Services LLP (Finasset)</b>, AMFI-registered Mutual Fund Distributor, ARN-195172, Bhubaneswar. Call 0674-2542670 or write to nlfadhira@gmail.com.</p>
-        <p>{DISCLAIMER} Index levels in the ticker are NSE closing values on {config.ticker.asOf}, shown as a snapshot, not live prices.</p>
+        <p>{DISCLAIMER} Index levels in the ticker are for information only, may be delayed, and are not a recommendation.</p>
         <p><b>{MF_RISK}</b></p>
       </div></footer>
     </>

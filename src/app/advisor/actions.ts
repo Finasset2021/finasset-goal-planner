@@ -10,6 +10,7 @@ import { clearSession, createSession, requireAdmin, requireAdvisor } from "@/lib
 import { contactSchema, inputsSchema, saveLead } from "@/lib/leads";
 import { MEETING_CONSENT_TEXT } from "@/lib/consent";
 import { getLiveConfig } from "@/lib/live-config";
+import { refreshMarket } from "@/lib/market-store";
 import type { EngineConfig, AssetClass } from "@/lib/engine/config";
 import type { PlannerInputs } from "@/lib/engine/config";
 
@@ -129,6 +130,14 @@ export async function saveSettings(_: unknown, form: FormData): Promise<{ error?
   await db.insert(schema.engineConfigs).values({ version, config: c, note, createdById: s.sub });
   revalidatePath("/", "layout");
   return { ok: `Saved as version ${version}. New plans use it straight away.` };
+}
+
+export async function refreshMarketNow(): Promise<{ ok?: string; error?: string }> {
+  await requireAdmin();
+  const r = await refreshMarket();
+  revalidatePath("/");
+  revalidatePath("/advisor/settings");
+  return r.ok ? { ok: r.message } : { error: r.message };
 }
 
 /* ---------- team ---------- */

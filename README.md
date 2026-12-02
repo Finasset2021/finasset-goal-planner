@@ -38,7 +38,7 @@ npm run dev                 # http://localhost:3000 and http://localhost:3000/ad
 
 1. Create a free Postgres database at neon.tech, region **Singapore** or **Mumbai** if offered. Copy its connection string (it ends with `?sslmode=require`).
 2. At vercel.com, import the `Finasset2021/finasset-goal-planner` GitHub repo.
-3. In the Vercel project, add the environment variables from `.env.example` (`DATABASE_URL`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`).
+3. In the Vercel project, add the environment variables from `.env.example` (`DATABASE_URL`, `SESSION_SECRET`, `CRON_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`).
 4. Deploy. The `vercel-build` script applies database migrations and creates the admin account (only if it doesn't exist yet) before every build.
 5. To use `plan.finasset.in`: in Vercel, Settings → Domains → add it; then ask whoever manages finasset.in DNS to add the CNAME record Vercel shows.
 
@@ -61,7 +61,7 @@ npm run build
 
 ## Notes
 
-- The market ticker is a manually updated snapshot with an "as of" date, not live data.
+- The market ticker updates itself: `vercel.json` schedules `/api/cron/market` every 15 minutes from 9:30 am to 3:15 pm IST on weekdays, plus 4:10 pm for the close. It tries NSE first, then Yahoo Finance, and labels the strip with the source and time. Data older than four days is never shown as current; the manual levels in Engine settings are the fallback. Vercel's Pro plan is needed for schedules this frequent. On other hosts, call the route on the same schedule with header `Authorization: Bearer <CRON_SECRET>`.
 - Lead submissions are limited to 5 valid submissions per IP every 10 minutes, with a hidden honeypot field for bots.
 - PDF font: Noto Sans (SIL Open Font License), in `assets/fonts/`, includes the ₹ sign.
 - Compliance: the planner shows illustrative model allocations, not investment advice. Have the consent text, disclaimer and investor-type wording reviewed before launch.

@@ -8,6 +8,13 @@
       "when": 1796126285656,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796189010293,
+      "tag": "0001_market_snapshots",
+      "breakpoints": true
     }
   ]
 }
