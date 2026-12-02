@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import type * as ReactPdf from "@react-pdf/renderer";
+import * as ReactPdf from "@react-pdf/renderer";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/auth";
 import { compute } from "@/lib/engine/engine";
@@ -10,10 +10,11 @@ import { DISCLAIMER, MF_RISK } from "@/lib/consent";
 
 export const runtime = "nodejs";
 
-// react-pdf loads pdfkit's 14 built-in fonts as soon as it is imported (the report itself is set in
-// Noto Sans). On serverless hosts pdfkit can't read that font data from its package folder, so we
-// register it ourselves first, then load react-pdf. Native import() keeps both on the same
-// ES-module copy of pdfkit; the bundler would otherwise give us a separate CommonJS copy.
+// react-pdf needs pdfkit's 14 built-in fonts (the report itself is set in Noto Sans). On serverless
+// hosts pdfkit can't read that font data from its package folder, so we register it ourselves before
+// rendering; react-pdf retries any font that failed earlier. Native import() reaches the same
+// ES-module copy of pdfkit that react-pdf uses; the bundler would otherwise give us a separate
+// CommonJS copy with its own font registry. The static import above lets the build ship react-pdf.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const nativeImport = new Function("s", "return import(s)") as (s: string) => Promise<any>;
 // react-pdf loads all 14 built-in PDF fonts up front, so every one must be registered.
@@ -26,11 +27,14 @@ function ensureStdFonts() {
   return stdFonts;
 }
 
-let pdfLib: Promise<typeof ReactPdf> | null = null;
 async function loadReactPdf(): Promise<typeof ReactPdf> {
   await ensureStdFonts();
-  pdfLib ??= nativeImport("@react-pdf/renderer") as Promise<typeof ReactPdf>;
-  return pdfLib;
+  // react-pdf preloads its default font when it is first imported; if that happened before the
+  // fonts were registered, load it again now. Already-loaded fonts return straight away.
+  const store = ReactPdf.Font as unknown as { load?: (d: { fontFamily: string; fontStyle: string; fontWeight: number }) => Promise<void> };
+  await Promise.all([["normal", 400], ["normal", 700], ["italic", 400], ["italic", 700]].map(([fontStyle, fontWeight]) =>
+    store.load?.({ fontFamily: "Helvetica", fontStyle: String(fontStyle), fontWeight: Number(fontWeight) })));
+  return ReactPdf;
 }
 
 // Font and logo are loaded over HTTP from the app's own public folder, which works on any host
