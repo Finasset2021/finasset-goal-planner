@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { NextRequest } from "next/server";
-import { Document, Font, Image, Page, StyleSheet, Text, View, renderToBuffer } from "@react-pdf/renderer";
+import type * as ReactPdf from "@react-pdf/renderer";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/auth";
 import { compute } from "@/lib/engine/engine";
@@ -10,10 +10,33 @@ import { DISCLAIMER, MF_RISK } from "@/lib/consent";
 
 export const runtime = "nodejs";
 
+// react-pdf loads pdfkit's 14 built-in fonts as soon as it is imported (the report itself is set in
+// Noto Sans). On serverless hosts pdfkit can't read that font data from its package folder, so we
+// register it ourselves first, then load react-pdf. Native import() keeps both on the same
+// ES-module copy of pdfkit; the bundler would otherwise give us a separate CommonJS copy.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const nativeImport = new Function("s", "return import(s)") as (s: string) => Promise<any>;
+// react-pdf loads all 14 built-in PDF fonts up front, so every one must be registered.
+const STD_FONTS = ["Courier", "CourierBold", "CourierOblique", "CourierBoldOblique", "Helvetica", "HelveticaBold", "HelveticaOblique", "HelveticaBoldOblique", "TimesRoman", "TimesBold", "TimesItalic", "TimesBoldItalic", "Symbol", "ZapfDingbats"];
+let stdFonts: Promise<void> | null = null;
+function ensureStdFonts() {
+  stdFonts ??= Promise.all([nativeImport("pdfkit"), ...STD_FONTS.map((n) => nativeImport(`pdfkit/standard-fonts/${n}`))])
+    .then(([pdfkit, ...fonts]) => pdfkit.registerStdFonts?.(...fonts.map((f) => f.default)))
+    .catch((e) => { stdFonts = null; console.error("Could not register pdfkit standard fonts", e); });
+  return stdFonts;
+}
+
+let pdfLib: Promise<typeof ReactPdf> | null = null;
+async function loadReactPdf(): Promise<typeof ReactPdf> {
+  await ensureStdFonts();
+  pdfLib ??= nativeImport("@react-pdf/renderer") as Promise<typeof ReactPdf>;
+  return pdfLib;
+}
+
 // Font and logo are loaded over HTTP from the app's own public folder, which works on any host
 // (serverless functions often can't read files from disk).
 let fontsFor = "";
-function registerFonts(origin: string) {
+function registerFonts(Font: typeof ReactPdf.Font, origin: string) {
   if (fontsFor === origin) return;
   Font.register({ family: "Noto", fonts: [{ src: `${origin}/fonts/NotoSans-Regular.ttf` }, { src: `${origin}/fonts/NotoSans-Bold.ttf`, fontWeight: 700 }] });
   Font.registerHyphenationCallback((w) => [w]);
@@ -24,7 +47,7 @@ function registerFonts(origin: string) {
 const clean = (s: string) => s.replace(/→/g, "->").replace(/≈/g, "about");
 
 const BLUE = "#2477b8", ORANGE = "#f67c20", INK = "#0f1c2e", MUTE = "#55606e", LINE = "#d6e0ec";
-const s = StyleSheet.create({
+const s = {
   page: { fontFamily: "Noto", fontSize: 9.5, color: INK, padding: 36, paddingBottom: 54, lineHeight: 1.4 },
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: 2, borderBottomColor: BLUE, paddingBottom: 10, marginBottom: 14 },
   logo: { width: 86 },
@@ -42,7 +65,7 @@ const s = StyleSheet.create({
   sign: { flexDirection: "row", gap: 30, marginTop: 30 },
   signBox: { flex: 1, borderTopWidth: 1, borderTopColor: INK, paddingTop: 4 },
   foot: { position: "absolute", bottom: 20, left: 36, right: 36, fontSize: 7.5, color: MUTE, borderTopWidth: 0.5, borderTopColor: LINE, paddingTop: 5 },
-});
+} satisfies Record<string, ReactPdf.Styles[string]>;
 const CLASS_COL: Record<string, string> = { Equity: BLUE, Hybrid: "#6f5bd0", Debt: "#6f9d2f", Gold: ORANGE, Liquid: "#29a3a3" };
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -54,7 +77,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const { l, cfg } = row;
   const origin = req.nextUrl.origin;
   try {
-  registerFonts(origin);
+  const { Document, Font, Image, Page, Text, View, renderToBuffer } = await loadReactPdf();
+  registerFonts(Font, origin);
   const config = { ...DEFAULT_CONFIG, ...(cfg.config as Partial<EngineConfig>) } as EngineConfig;
   const inp = l.inputs as PlannerInputs;
   const r = compute(inp, config);
