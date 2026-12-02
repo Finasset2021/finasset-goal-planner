@@ -66,3 +66,4 @@ npm run build
 - PDF font: Noto Sans (SIL Open Font License), in `public/fonts/`, includes the ₹ sign. The PDF route loads the font and logo over HTTP from the site itself.
 - Compliance: the planner shows illustrative model allocations, not investment advice. Have the consent text, disclaimer and investor-type wording reviewed before launch.
 Deployed by Finasset.
+PDF fix.
