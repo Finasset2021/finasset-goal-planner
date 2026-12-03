@@ -1,11 +1,16 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import type { FiniAction } from "./Fini";
 import { compute, experienceScore, summaryText } from "@/lib/engine/engine";
 import { EngineConfig, FRESH_INPUTS, PRESETS, PlannerInputs, QBY, QUESTIONS, RETIREMENT, SAMPLE_INPUTS, EXP_NONE } from "@/lib/engine/config";
 import { inr } from "@/lib/engine/format";
 import { Badge, CountUp, Donut, Face, GoalChart, GoalGauge, MarketBg, RiskDial, SafetyBar, Ticker, useReducedMotion } from "./visuals";
 import { LeadForm, MeetingSaveForm } from "./LeadForm";
 import { DISCLAIMER, MF_RISK } from "@/lib/consent";
+
+// The 3D robot loads after the page is interactive, so the planner never waits for it.
+const Fini = dynamic(() => import("./Fini"), { ssr: false, loading: () => <div className="fini" aria-hidden="true" /> });
 
 type Card = { ch: 0 | 1 | 2; type?: "goal" | "amount" | "money"; q?: string };
 const CARDS: Card[] = [
@@ -29,6 +34,9 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
   const [done, setDone] = useState(false);
   const [sel, setSel] = useState<number | null>(null);
   const [reply, setReply] = useState("");
+  const [bot, setBot] = useState<{ type: FiniAction; n: number }>({ type: "wave", n: 0 });
+  const act = (type: FiniAction) => setBot((b) => ({ type, n: b.n + 1 }));
+  const prevPct = useRef(0);
   const [loaded, setLoaded] = useState(advisor);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const curRef = useRef(0);
@@ -58,6 +66,24 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
   const card = CARDS[cur];
   const estimate = !advisor && !done && card.ch === 0;
   const r = useMemo(() => compute(st, config, { estimate }), [st, config, estimate]);
+
+  // Fini reacts to where the client is in the quiz.
+  useEffect(() => {
+    if (advisor || done) return;
+    const c = CARDS[cur], first = CARDS.findIndex((x) => x.ch === c.ch) === cur;
+    if (c.q === "loss") setBot((b) => ({ type: "worried", n: b.n + 1 }));
+    else if (cur === 0) setBot((b) => ({ type: "wave", n: b.n + 1 }));
+    else if (first) setBot((b) => ({ type: "point", n: b.n + 1 }));
+  }, [cur, done, advisor]);
+  // Cheer when the client's numbers first cover the whole goal.
+  useEffect(() => {
+    const was = prevPct.current;
+    prevPct.current = r.pctFunded;
+    if (!advisor && !done && CARDS[cur].ch === 0 && was < 100 && r.pctFunded >= 100 && !r.noGoal) {
+      setBot((b) => ({ type: "celebrate", n: b.n + 1 }));
+      setReply("That covers your whole goal!");
+    }
+  }, [r.pctFunded, r.noGoal, advisor, done, cur]);
 
   const set = (patch: Partial<PlannerInputs>) => setSt((s) => ({ ...s, ...patch }));
   const setNum = (k: keyof PlannerInputs, raw: string) => {
@@ -114,7 +140,7 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
         <h2 className="qt" tabIndex={-1}>What are you saving for?</h2>
         <div className="tiles">
           {PRESETS.map((p, i) => (
-            <button key={p.name} type="button" className={"tile" + (st.goal === i ? " sel" : "")} onClick={() => { pickGoal(i); const at = cur; later(() => { if (curRef.current === at) go(at + 1); }, 350); }}>
+            <button key={p.name} type="button" className={"tile" + (st.goal === i ? " sel" : "")} onClick={() => { pickGoal(i); act("thumbs"); setReply(`${p.name}: a great goal to plan for.`); const at = cur; later(() => { if (curRef.current === at) go(at + 1); }, 350); }}>
               <b>{p.name}</b><small>{p.hint}</small>
             </button>
           ))}
@@ -155,12 +181,12 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
                 const next = st.expSel.includes(i) ? st.expSel.filter((x) => x !== i) : i === EXP_NONE ? [EXP_NONE] : [...st.expSel.filter((x) => x !== EXP_NONE), i];
                 const top = next.length ? next.reduce((a, b) => (q.o[b][1] >= q.o[a][1] ? b : a)) : null;
                 setReply(top == null ? "" : q.r[top]);
+                act("nod");
               }}>
               <span>{o[0]}</span>
             </button>
           ))}
         </div>
-        <p className="reply" aria-live="polite">{reply}</p>
         {cont(!st.expSel.length)}
       </>);
     if (q.type === "feel") {
@@ -173,7 +199,6 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
           <input type="range" min={1} max={5} step={1} value={v} aria-label="How you feel, from very anxious to relaxed" onChange={(e) => setAns("feel", +e.target.value)} />
           <div className="meta" style={{ margin: "2px 0 0" }}><span>Very anxious</span><span>Relaxed</span></div>
         </div>
-        <p className="reply">{q.r[i]}</p>
         <button className="btn wide" type="button" onClick={() => { if (st.ans.feel == null) setAns("feel", 3); go(cur + 1); }}>Continue</button>
       </>);
     }
@@ -182,12 +207,11 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
         <div className="opts">
           {q.o.map((o, i) => (
             <button key={o[0]} type="button" className={"opt" + (st.ans[q.id] === o[1] ? " sel" : "")}
-              onClick={() => { setAns(q.id, o[1]); setReply(q.r[i]); const at = cur; later(() => { if (curRef.current === at) go(at + 1); }, 1000); }}>
+              onClick={() => { setAns(q.id, o[1]); setReply(q.r[i]); act(q.type === "loss" ? (o[1] >= 3 ? "relieved" : "nod") : o[1] >= 3 ? "thumbs" : "nod"); const at = cur; later(() => { if (curRef.current === at) go(at + 1); }, 1000); }}>
               {q.type === "loss" && <Face m={o[1]} />}<span>{o[0]}</span>
             </button>
           ))}
         </div>
-        <p className="reply" aria-live="polite">{reply}</p>
       </>
     );
     if (q.type === "loss") return (<>
@@ -310,6 +334,18 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
   if (advisor) return <main className="band"><div className="wrap">{advForm}{results}</div></main>;
 
   const inCh = CARDS.filter((c) => c.ch === card.ch), pos = inCh.indexOf(card), rem = CARDS.length - cur;
+  const feelIdx = QBY.feel.o.findIndex((o) => o[1] === (st.ans.feel ?? 3));
+  const prompt =
+    card.type === "goal" ? "Hi, I'm Fini! Pick a goal and I'll help you plan for it."
+    : card.type === "amount" ? (st.goal === RETIREMENT ? "Tell me about your retirement. I'll work out the money you'll need." : "How much do you need, and when? Today's prices are fine.")
+    : card.type === "money" ? "What can you put in? Watch the gauge fill up."
+    : card.q === "loss" ? "Imagine this happened to your money…"
+    : card.q === "feel" ? QBY.feel.r[feelIdx]
+    : card.q === "exp" ? "Pick all that apply, then tap Continue."
+    : pos === 0 && card.ch === 1 ? "Now a few quick questions about your situation."
+    : pos === 0 && card.ch === 2 ? "Last chapter: how you feel about ups and downs."
+    : "Tap the answer that fits you best.";
+  const bubble = card.q === "feel" ? prompt : reply || prompt;
   return (
     <>
       <header className="band mkt">
@@ -327,7 +363,10 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
         <section className="band mkt reveal" id="reveal">
           <MarketBg h={300} seed={29} />
           <div className="wrap">
-            <Badge level={r.level} />
+            <div className="revbots">
+              <Fini action={{ type: "celebrate", n: 1 }} className="fini-lg" />
+              <Badge level={r.level} />
+            </div>
             <div>
               <p className="you">You are a</p>
               <p className="type">{r.investorType}</p>
@@ -350,6 +389,10 @@ export default function Planner({ config, mode, ticker }: PlannerProps) {
             </div>
             <div className="slot">
               {card.ch === 0 ? <GoalGauge r={r} years={st.years} compact /> : card.ch === 1 ? <SafetyBar r={r} /> : <RiskDial r={r} compact />}
+            </div>
+            <div className="guide">
+              <Fini action={bot} mood={card.q === "feel" ? (st.ans.feel ?? 3) : null} />
+              <p className="bubble" aria-live="polite" key={bubble}>{bubble}</p>
             </div>
             <div className="card" key={cur}>{renderQuiz()}</div>
             <div className="meta" style={{ marginTop: 8 }}>

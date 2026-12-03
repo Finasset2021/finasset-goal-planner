@@ -4,6 +4,7 @@ Finasset is an AMFI-registered Mutual Fund Distributor (ARN-195172), **not** a S
 
 - Never call the product a "robo advisor" or say it gives "investment advice". It shows illustrative model allocations; final scheme selection happens with Finasset.
 - Recommend **regular plans** only.
+- Fini, the 3D robot guide (`src/components/planner/Fini.tsx`), only delivers the planner's own friendly lines. Never make it suggest schemes or give advice, and never call it a robo advisor.
 - Scheme names must never reach the public planner. `publicConfig()` strips them; keep it that way.
 - Every output that shows schemes or projections keeps the disclaimer and the line "Mutual Fund investments are subject to market risks, read all scheme related documents carefully." (`src/lib/consent.ts`).
 

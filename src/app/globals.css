@@ -233,3 +233,14 @@ dl.qa{margin:0;display:grid;gap:0}
 dl.qa div{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
 dl.qa dt{color:var(--mute)}
 dl.qa dd{margin:0;font-weight:700}
+
+/* ---- Fini, the robot guide ---- */
+.guide{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:end;margin:0 0 10px}
+.fini{width:130px;height:150px;position:relative}
+.fini canvas{display:block;width:100%!important;height:100%!important}
+.fini-off{display:none}
+.bubble{position:relative;margin:0 0 24px;background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:12px 16px;font-weight:600;font-size:16px;line-height:1.4;box-shadow:0 4px 14px rgba(15,61,110,.08);animation:in .3s ease}
+.bubble::after{content:"";position:absolute;left:-8px;bottom:-1px;width:14px;height:14px;background:var(--panel);border-left:1px solid var(--line);border-bottom:1px solid var(--line);transform:skewX(40deg);border-bottom-left-radius:3px}
+.revbots{display:flex;align-items:flex-end;gap:4px}
+.fini-lg{width:200px;height:232px}
+@media(max-width:600px){.fini{width:96px;height:112px}.bubble{font-size:15px;margin-bottom:16px}.revbots{justify-content:center}.revbots .badge{display:none}.fini-lg{width:170px;height:198px}}
