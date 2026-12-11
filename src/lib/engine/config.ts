@@ -43,6 +43,10 @@ export const PRESETS: { name: string; target: number; years: number; hint: strin
   { name: "Car", target: 1000000, years: 4, hint: "A short-term goal" },
   { name: "Wealth creation", target: 5000000, years: 10, hint: "Long-term growth" },
   { name: "Park surplus", target: 500000, years: 1, hint: "Keep money safe and ready" },
+  // Added Dec 2026. New goals go at the end: saved profiles store the goal's position in this list.
+  { name: "Marriage", target: 1500000, years: 5, hint: "Plan the wedding without loans" },
+  { name: "Foreign trip", target: 400000, years: 2, hint: "Flights, visa and stay abroad" },
+  { name: "Domestic trip", target: 150000, years: 1, hint: "A holiday within India" },
 ];
 export const RETIREMENT = 2;
 

@@ -1,4 +1,4 @@
-import { EngineConfig, PlannerInputs, PROFILES, QBY, QUESTIONS, RETIREMENT, TYPES, EXP_GOLD, EXP_REAL_ESTATE, AssetClass } from "./config";
+import { EngineConfig, PlannerInputs, PROFILES, PRESETS, QBY, QUESTIONS, RETIREMENT, TYPES, EXP_GOLD, EXP_REAL_ESTATE, AssetClass } from "./config";
 import { inr } from "./format";
 
 export interface AllocationRow { category: string; weight: number; assetClass: AssetClass; scheme: string; alternate: string }
@@ -152,7 +152,7 @@ export function sanitize(i: PlannerInputs): PlannerInputs {
     const x = typeof v === "number" && isFinite(v) ? v : d;
     return clampNum(x, lo, hi);
   };
-  const goal = i.goal == null ? null : Math.round(n(i.goal, 0, 5, 0));
+  const goal = i.goal == null ? null : Math.round(n(i.goal, 0, PRESETS.length - 1, 0));
   const ans: Record<string, number> = {};
   for (const q of QUESTIONS) {
     const v = i.ans?.[q.id];

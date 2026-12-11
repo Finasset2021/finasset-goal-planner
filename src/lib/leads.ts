@@ -17,7 +17,7 @@ export const contactSchema = z.object({
 });
 
 export const inputsSchema = z.object({
-  goal: z.number().int().min(0).max(5),
+  goal: z.number().int().min(0).max(PRESETS.length - 1),
   target: z.number(), years: z.number(), lump: z.number(), sip: z.number(), step: z.number(),
   exist: z.number(), eret: z.number(), rexp: z.number(), ryrs: z.number(), rret: z.number(),
   expSel: z.array(z.number().int()).max(10),

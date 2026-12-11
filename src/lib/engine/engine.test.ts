@@ -59,6 +59,18 @@ describe("engine matches the approved prototype", () => {
     expect(r.usedReturn).toBe(10);
   });
 
+  it("new goals: marriage plans normally, short trips get the parking model", () => {
+    const marriage = compute(sample({ goal: 6, target: 1500000, years: 5 }), cfg);
+    expect(marriage.noGoal).toBe(false);
+    expect(Math.round(marriage.goalFuture)).toBe(Math.round(1500000 * Math.pow(1.06, 5)));
+    expect(marriage.level).toBe(3); // a 5-year horizon allows up to Moderate
+    const trip = compute(sample({ goal: 7, target: 400000, years: 2 }), cfg);
+    expect(trip.level).toBe(0);
+    expect(trip.rows.map((x) => x.category)).toEqual(["Liquid", "Arbitrage", "Short Duration"]);
+    expect(sanitize({ ...SAMPLE_INPUTS, goal: 8 }).goal).toBe(8);
+    expect(sanitize({ ...SAMPLE_INPUTS, goal: 99 }).goal).toBe(8);
+  });
+
   it("sanitize rejects junk values", () => {
     const s = sanitize({ ...SAMPLE_INPUTS, years: 400, sip: -5, ans: { age: 9, inc: 4 }, expSel: [1, 99] });
     expect(s.years).toBe(40);
